@@ -84,7 +84,7 @@ module Alfred
                           "CrmProfile du contact, partagé avec la page CRM. Un contact ne se lie qu'une fois par projet.",
       "CrmProfile" => "Page CRM : suivi des contacts (priority basse/moyenne/haute, last_contact_on + last_contact_method " \
                       "telephone/email/sms/visio/rencontre/autre, next_appointment_on = date à laquelle le rappeler ou le " \
-                      "relancer, notes). Un seul par Contact (contact_id). La page CRM affiche tous les contacts à relancer.",
+                      "relancer, notes ; une fois passée, elle devient last_contact_on toute seule le lendemain). Un seul par Contact (contact_id). La page CRM affiche tous les contacts à relancer.",
       "CvInterest" => "Page CV, section « Activités & centres d'intérêt ».",
       "CvPitch" => "Page CV, section « Accroches » : plusieurs accroches enregistrées, celle affichée sur le CV est " \
                    "CvSetting.active_pitch_id.",

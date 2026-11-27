@@ -1,6 +1,7 @@
 module Api
   class CrmProfilesController < ApplicationController
     def index
+      CrmProfile.roll_past_appointments!
       @crm_profiles = CrmProfile.includes(contact: :projects).ordered
       render json: @crm_profiles.map { |profile| profile_json(profile) }
     end

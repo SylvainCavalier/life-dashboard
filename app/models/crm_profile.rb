@@ -32,4 +32,18 @@ class CrmProfile < ApplicationRecord
 
   scope :due_or_overdue, -> { where(next_appointment_on: ..Date.current) }
   scope :ordered, -> { order(Arel.sql("next_appointment_on ASC NULLS LAST")) }
+  scope :past_appointment, ->(today = Date.current) { where(next_appointment_on: ...today) }
+
+  # Un prochain rendez-vous passe devient le dernier contact (le lendemain, le jour
+  # meme restant « a relancer ») : last_contact_on ne recule jamais, la methode de
+  # contact n'est pas touchee. update! plutot qu'update_all : PaperTrail et
+  # reindexation du corpus d'Alfred.
+  def self.roll_past_appointments!(today = Date.current)
+    past_appointment(today).find_each.count do |profile|
+      profile.update!(
+        last_contact_on: [ profile.last_contact_on, profile.next_appointment_on ].compact.max,
+        next_appointment_on: nil
+      )
+    end
+  end
 end

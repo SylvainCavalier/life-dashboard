@@ -52,6 +52,11 @@ Rails.application.configure do
       class: "ProjectJournalJob",
       description: "Consigne au journal de bord de leur projet les rendez-vous passes (Event avec project_id)"
     },
+    crm_appointments: {
+      cron: "5 0 * * * Europe/Paris",
+      class: "CrmAppointmentsJob",
+      description: "CRM : un prochain rendez-vous passe devient le dernier contact"
+    },
     alfred_reindex: {
       cron: "30 4 * * *",
       class: "AlfredReindexJob",

@@ -5,6 +5,11 @@ Les nouvelles entrées sont ajoutées par la commande `/historyupdate` en fin de
 
 ---
 
+### 2026-12-01 — Rendez-vous détectés dans les réunions
+- [feat] Réunions : la synthèse détecte les rendez-vous convenus pendant la réunion (rendez-vous, appel, visio, réunion à venir) avec date, heure, durée, type, lieu, interlocuteur et objet ; date ou heure mal formée laissée vide plutôt que devinée
+- [feat] Page d'une réunion : rubrique « Rendez-vous convenus » avec un bouton « + Agenda » qui ouvre un formulaire pré-rempli à relire (date obligatoire, sans heure = journée entière, projet de la réunion repris, origine rappelée dans la description) ; l'événement part aussi dans Google Agenda
+- [improve] Les rendez-vous convenus figurent dans le PDF du compte rendu et dans l'entrée du journal du projet ; les réunions déjà traitées les obtiennent par « Régénérer »
+
 ### 2026-11-19 — Confirmations d'Alfred et suppression de rendez-vous
 - [feat] Onglet **Confirmations** sur la page Alfred : choix des actions qu'Alfred exécute directement, sans carte à confirmer dans le chat (liste de courses, mémoire, brouillon et tri Gmail, création / modification par modèle du dashboard) ; la carte s'affiche déjà traitée avec la mention « sans confirmation » et la page concernée se rafraîchit
 - [security] Garde-fous qui priment sur ce réglage : l'envoi d'un mail ou d'un texto et toute suppression se confirment toujours ; plus rien n'est exécuté d'office dans une conversation issue d'un texto, ouverte depuis un rapport du matin, ou dès qu'Alfred y a lu des mails ou des textos (sauf brouillon et tri Gmail), pour qu'une consigne cachée dans un mail ne puisse pas écrire en silence

@@ -43,6 +43,9 @@ module Alfred
       # La facture jointe est indexee comme le fichier d'un Document (OCR pour une photo).
       "Warranty" => { title: "Garantie", label: ->(r) { [r.name, r.brand].compact_blank.join(" - ") }, date: :purchased_on,
                       file: :receipt, path: ->(_) { "/warranties" }, text: ->(r) { Alfred::Corpus.warranty_text(r) } },
+      "ProspectList" => { title: "Liste de prospects", label: ->(r) { r.name }, path: ->(r) { "/prospects?list=#{r.id}" } },
+      "Prospect" => { title: "Prospect", label: ->(r) { [r.name, r.role, r.parent&.name].compact_blank.join(" - ") },
+                      path: ->(r) { "/prospects?list=#{r.prospect_list_id}" } },
       "Loan" => { title: "Pret", label: ->(r) { "#{r.label} - #{r.person_name}" }, date: :started_on,
                   path: ->(_) { "/loans" }, text: ->(r) { Alfred::Corpus.loan_text(r) } },
       # Carnet d'entretien rendu en francais dans la fiche : c'est elle que retrouve « quand ai-je

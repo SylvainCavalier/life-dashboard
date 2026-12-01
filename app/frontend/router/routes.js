@@ -97,6 +97,11 @@ export default [
     component: () => import('../pages/modules/LoansPage.vue'),
   },
   {
+    path: '/prospects',
+    name: 'Prospects',
+    component: () => import('../pages/modules/ProspectsPage.vue'),
+  },
+  {
     path: '/shopping',
     name: 'Shopping',
     component: () => import('../pages/modules/ShoppingPage.vue'),

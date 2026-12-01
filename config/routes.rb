@@ -149,6 +149,19 @@ Rails.application.routes.draw do
     end
     # Module Prets : objets et argent pretes ou empruntes, lies ou non a un contact
     resources :loans, only: [:index, :create, :update, :destroy]
+    # Module Prospects : listes d'entreprises et de personnes a demarcher. lookup = recherche au
+    # registre des entreprises ; convert = ajout aux contacts et au CRM ; prospect_searches =
+    # recherche des personnes d'une entreprise (job, puis creation apres relecture)
+    resources :prospect_lists, only: [:index, :create, :update, :destroy]
+    resources :prospects, only: [:index, :create, :update, :destroy] do
+      collection do
+        get :lookup
+        post :convert
+      end
+    end
+    resources :prospect_searches, only: [:create, :show, :destroy] do
+      member { post :confirm }
+    end
     # Module Courses : une liste unique, videe apres les courses, et les cartes d'articles habituels
     resources :shopping_items, only: [:index, :create, :update, :destroy] do
       delete :clear, on: :collection

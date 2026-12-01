@@ -82,6 +82,16 @@ class Rack::Attack
     req.ip if req.post? && req.path == '/api/insurance_imports'
   end
 
+  # Prospects : chaque recherche coute quelques requetes Tavily et un appel Mistral ;
+  # la recherche au registre est gratuite mais l'API publique limite a 7 appels/s.
+  Rack::Attack.throttle('prospect searches', limit: 10, period: 10.minutes) do |req|
+    req.ip if req.post? && req.path == '/api/prospect_searches'
+  end
+
+  Rack::Attack.throttle('prospect lookups', limit: 30, period: 1.minute) do |req|
+    req.ip if req.get? && req.path == '/api/prospects/lookup'
+  end
+
   # Reunions : chaque traitement coute une transcription longue et une synthese.
   # Chaque rapport du matin coute un appel Claude (et une collecte Gmail).
   Rack::Attack.throttle('daily reports', limit: 10, period: 10.minutes) do |req|

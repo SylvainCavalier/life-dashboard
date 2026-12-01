@@ -138,6 +138,7 @@ const counts = ref({
   warranties: 0,
   vehicles: 0,
   loans: 0,
+  prospects: 0,
   shopping: 0,
   notes: 0,
   useful_sites: 0,
@@ -168,6 +169,8 @@ const fetchCounts = async () => {
     { key: 'loans', resource: 'loans', count: (list) => list.filter(l => l.status !== 'returned').length },
     // Articles restant a acheter : ceux deja dans le caddie ne comptent plus.
     { key: 'shopping', resource: 'shopping_items', count: (list) => list.filter(i => !i.checked).length },
+    // Prospects a traiter : ni convertis ni ecartes.
+    { key: 'prospects', resource: 'prospects', count: (list) => list.filter(p => !['converted', 'discarded'].includes(p.status)).length },
     { key: 'notes', resource: 'notes' },
     // Scripts en cours : ni publies ni abandonnes.
     { key: 'scripts', resource: 'scripts', count: (list) => list.filter(s => !['published', 'abandoned'].includes(s.status)).length },
@@ -300,6 +303,7 @@ const modules = computed(() => [
   { name: 'Garanties', icon: '🧾', subtitle: `${counts.value.warranties} garantie${counts.value.warranties > 1 ? 's' : ''}`, to: '/warranties' },
   { name: 'Courses', icon: '🛒', subtitle: shoppingSubtitle.value, to: '/shopping' },
   { name: 'Prets', icon: '🤝', subtitle: `${counts.value.loans} prêt${counts.value.loans > 1 ? 's' : ''} en cours`, to: '/loans' },
+  { name: 'Prospects', icon: '🎯', subtitle: `${counts.value.prospects} prospect${counts.value.prospects > 1 ? 's' : ''} à traiter`, to: '/prospects' },
   { name: 'Reunions', icon: '🎙️', subtitle: `${counts.value.meetings} compte${counts.value.meetings > 1 ? 's' : ''} rendu${counts.value.meetings > 1 ? 's' : ''}`, to: '/meetings' },
   { name: 'Rappels', icon: '⏰', subtitle: remindersSubtitle.value, to: '/reminders' },
   { name: 'Textos', icon: '💬', subtitle: 'Alfred par SMS', to: '/sms' },

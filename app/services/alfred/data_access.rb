@@ -19,7 +19,7 @@ module Alfred
       "Invoice" => :all, "InvoiceItem" => :all, "Language" => :all, "LanguageSession" => :all, "Letter" => { exclude: %w[body] }, "Meeting" => :all,
       "MailAccount" => { exclude: %w[password imap_server imap_port smtp_server smtp_port] },
       "Loan" => :all, "Note" => :all, "PersonalProfile" => :all, "Project" => :all, "ProjectContact" => :all, "ProjectEntry" => :all,
-      "ProjectLink" => :all, "ProjectSkill" => :all, "Property" => :all, "Quote" => :all, "QuoteItem" => :all, "Reminder" => :all,
+      "ProjectLink" => :all, "ProjectSkill" => :all, "Property" => :all, "Prospect" => :all, "ProspectList" => :all, "Quote" => :all, "QuoteItem" => :all, "Reminder" => :all,
       "Script" => :all, "ScriptFolder" => :all,
       "SentinelDocument" => { exclude: %w[raw_content raw_metadata] },
       "SentinelSource" => :all, "SentinelWeek" => :all, "ShoppingItem" => :all, "ShoppingPreset" => :all,
@@ -117,6 +117,16 @@ module Alfred
                     "calculée depuis purchased_on + duration_months si tu ne la donnes pas), support_contact = SAV, notes. " \
                     "status (calculé) active/expiring (fin sous 60 jours)/expired, days_left = jours restants. La facture " \
                     "jointe se dépose depuis la page ; son texte est dans le corpus (search_corpus). Voir la section « Garanties ».",
+      "ProspectList" => "Page Prospects (/prospects?list=ID) : une liste d'entreprises et de personnes à démarcher. " \
+                        "project_id = projet concerné (ses prospects convertis rejoignent les contacts du projet), " \
+                        "target_roles = fonctions recherchées dans les entreprises (« DRH, responsable RH »). Voir la section « Prospects ».",
+      "Prospect" => "Page Prospects : un prospect d'une liste (prospect_list_id). kind company/person ; une personne trouvée " \
+                    "dans une entreprise de la liste a parent_id = l'entreprise. name, activity (entreprise), role (fonction d'une " \
+                    "personne), email + email_status verified (trouvé ou saisi) / guessed (supposé d'après le format des adresses, " \
+                    "à vérifier), phone, website, linkedin_url, city, siren, siret, naf_code, headcount, commercial_opposition " \
+                    "(l'entreprise refuse l'usage commercial de ses données Sirene), source manual/registry/web + source_url, " \
+                    "status new/to_contact/contacted/converted/discarded, contact_id = fiche Contact une fois ajouté aux contacts. " \
+                    "Voir la section « Prospects ».",
       "Loan" => "Page Prêts (/loans) : un objet ou de l'argent prêté ou emprunté. direction lent (Sylvain a prêté) / " \
                 "borrowed (on lui a prêté), kind object/money, contact_id = la personne si elle est dans les contacts, " \
                 "person_name = son nom (toujours rempli, repris du contact), item = l'objet (ou le motif pour de l'argent), " \
@@ -196,7 +206,8 @@ module Alfred
       "Insurance" => :all, "InsuranceCoverage" => :all, "InsuredItem" => :all,
       "Warranty" => :all, "Loan" => :all, "ShoppingPreset" => :all,
       "Vehicle" => :all, "VehicleIntervention" => :all,
-      "Script" => :all, "ScriptFolder" => :all
+      "Script" => :all, "ScriptFolder" => :all,
+      "ProspectList" => :all, "Prospect" => :all
     }.freeze
 
     # Modeles qu'Alfred peut proposer de supprimer, avec les champs montres sur la carte (et

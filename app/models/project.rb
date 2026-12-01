@@ -48,6 +48,7 @@ class Project < ApplicationRecord
 
   has_many :events, dependent: :nullify
   has_many :meetings, dependent: :nullify
+  has_many :prospect_lists, dependent: :nullify
 
   # Identifiant stable du projet, cite dans le CLAUDE.md du depot de code correspondant
   # (« Projet du life-dashboard : `prudo` ») : c'est par lui que /historyupdate range une

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_18_120819) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_01_150924) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -933,6 +933,64 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_18_120819) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "prospect_lists", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.bigint "project_id"
+    t.string "target_roles"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_prospect_lists_on_project_id"
+  end
+
+  create_table "prospect_searches", force: :cascade do |t|
+    t.bigint "prospect_id", null: false
+    t.string "status", default: "pending", null: false
+    t.string "roles"
+    t.jsonb "candidates", default: [], null: false
+    t.jsonb "warnings", default: [], null: false
+    t.jsonb "stats", default: {}, null: false
+    t.text "error"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["prospect_id"], name: "index_prospect_searches_on_prospect_id"
+  end
+
+  create_table "prospects", force: :cascade do |t|
+    t.bigint "prospect_list_id", null: false
+    t.bigint "parent_id"
+    t.string "kind", default: "company", null: false
+    t.string "name", null: false
+    t.string "activity"
+    t.string "role"
+    t.string "email"
+    t.string "email_status"
+    t.string "phone"
+    t.string "website"
+    t.string "linkedin_url"
+    t.string "address"
+    t.string "city"
+    t.string "siren"
+    t.string "siret"
+    t.string "naf_code"
+    t.string "headcount"
+    t.boolean "commercial_opposition", default: false, null: false
+    t.string "source", default: "manual", null: false
+    t.string "source_url"
+    t.date "collected_on"
+    t.string "status", default: "new", null: false
+    t.bigint "contact_id"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_prospects_on_contact_id"
+    t.index ["parent_id"], name: "index_prospects_on_parent_id"
+    t.index ["prospect_list_id"], name: "index_prospects_on_prospect_list_id"
+    t.index ["siren"], name: "index_prospects_on_siren"
+    t.index ["status"], name: "index_prospects_on_status"
+  end
+
   create_table "push_subscriptions", force: :cascade do |t|
     t.text "endpoint", null: false
     t.string "p256dh", null: false
@@ -1428,6 +1486,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_18_120819) do
   add_foreign_key "project_entries", "projects"
   add_foreign_key "project_links", "projects"
   add_foreign_key "project_skills", "projects"
+  add_foreign_key "prospect_lists", "projects", on_delete: :nullify
+  add_foreign_key "prospect_searches", "prospects", on_delete: :cascade
+  add_foreign_key "prospects", "contacts", on_delete: :nullify
+  add_foreign_key "prospects", "prospect_lists", on_delete: :cascade
+  add_foreign_key "prospects", "prospects", column: "parent_id", on_delete: :nullify
   add_foreign_key "quote_items", "quotes"
   add_foreign_key "quotes", "clients"
   add_foreign_key "quotes", "companies"

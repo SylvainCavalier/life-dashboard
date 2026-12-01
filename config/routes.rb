@@ -19,6 +19,8 @@ Rails.application.routes.draw do
   # Simple API test endpoint used by the dashboard demo
   namespace :api do
     get 'test', to: 'test#index'
+    # Jeton CSRF de la session courante (voir Api::CsrfTokensController)
+    get 'csrf_token', to: 'csrf_tokens#show'
     resources :contacts, only: [:index, :create, :update, :destroy]
     # Scan de carte de visite : photo -> OCR Mistral -> champs du formulaire (rien n'est stocke)
     resources :business_card_scans, only: [:create]

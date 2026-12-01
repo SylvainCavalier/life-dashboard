@@ -33,6 +33,11 @@ class ApplicationController < ActionController::Base
   # Rescue from Pundit authorization errors
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
 
+  # Jeton CSRF perime cote API : reponse reconnaissable (`code`) pour que le SPA
+  # recupere un jeton frais et rejoue la requete (`plugins/axios.js`). Les
+  # formulaires HTML gardent le comportement par defaut.
+  rescue_from ActionController::InvalidAuthenticityToken, with: :invalid_authenticity_token
+
   private
 
   # Le compte est cree avec un mot de passe de bootstrap connu. Tant qu'il n'a
@@ -62,6 +67,13 @@ class ApplicationController < ActionController::Base
     else
       redirect_to FRIEND_HOME_PATH
     end
+  end
+
+  def invalid_authenticity_token(exception)
+    raise exception unless request.format.json? || request.path.start_with?("/api/")
+
+    render status: :unprocessable_entity,
+           json: { error: "Jeton de securite expire, rechargez la page.", code: "invalid_csrf_token" }
   end
 
   def user_not_authorized

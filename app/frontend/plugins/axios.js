@@ -17,6 +17,51 @@ function getCSRFToken() {
   return token ? token.getAttribute('content') : null
 }
 
+// Le jeton du <meta> appartient a la session qui a servi la page. Si elle a ete
+// remplacee (webapp iPhone restauree sans rechargement, session recreee par le
+// cookie « se souvenir de moi »), les GET passent mais tout POST repond 422.
+// On va chercher le jeton de la session courante et on met le <meta> a jour :
+// tous les lecteurs du <meta> (DirectUpload, fetch des pages, formulaires) en profitent.
+let refreshing = null
+export function refreshCSRFToken() {
+  refreshing ||= axios.get('/api/csrf_token', { headers: { Accept: 'application/json' }, timeout: 10000 })
+    .then(({ data }) => {
+      if (!data?.token) return null
+      let meta = document.querySelector('meta[name="csrf-token"]')
+      if (!meta) {
+        meta = document.createElement('meta')
+        meta.setAttribute('name', 'csrf-token')
+        document.head.appendChild(meta)
+      }
+      meta.setAttribute('content', data.token)
+      return data.token
+    })
+    .catch(() => null)
+    .finally(() => { refreshing = null })
+  return refreshing
+}
+
+// Retour sur l'app apres un passage en arriere-plan (ou restauration depuis le
+// cache de navigation) : jeton rafraichi d'avance, avant le premier envoi.
+const HIDDEN_REFRESH_AFTER = 60 * 1000
+let hiddenSince = null
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      hiddenSince = Date.now()
+    } else if (hiddenSince && Date.now() - hiddenSince > HIDDEN_REFRESH_AFTER) {
+      hiddenSince = null
+      refreshCSRFToken()
+    }
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) refreshCSRFToken()
+  })
+}
+
+const isStaleCSRF = (error) =>
+  error.response?.status === 422 && error.response?.data?.code === 'invalid_csrf_token'
+
 // Request interceptor - add CSRF token to all requests
 apiClient.interceptors.request.use(
   (config) => {
@@ -47,7 +92,17 @@ apiClient.interceptors.response.use(
     }
     return response
   },
-  (error) => {
+  async (error) => {
+    // Jeton CSRF perime : un seul nouvel essai avec le jeton de la session courante.
+    if (isStaleCSRF(error) && error.config && !error.config._csrfRetried) {
+      const token = await refreshCSRFToken()
+      if (token) {
+        error.config._csrfRetried = true
+        error.config.headers['X-CSRF-Token'] = token
+        return apiClient.request(error.config)
+      }
+    }
+
     console.error('❌ Response error:', import.meta.env.DEV ? (error.response?.data || error.message) : error.message)
     
     // Handle common HTTP errors

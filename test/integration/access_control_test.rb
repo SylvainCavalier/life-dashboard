@@ -19,6 +19,7 @@ class AccessControlTest < ActionDispatch::IntegrationTest
   test "les endpoints API repondent 401 sans rediriger" do
     %w[
       /api/password_entries
+      /api/csrf_token
       /api/personal_profile
       /api/health_profile
       /api/mail_accounts

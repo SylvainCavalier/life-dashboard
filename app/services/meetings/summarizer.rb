@@ -4,12 +4,14 @@ module Meetings
   # (c'est le job qui ecrit). Renvoie { content:, model:, speaker_names: }.
   class Summarizer < StructuredSummarizer
     nullable_string = { type: %w[string null] }
+    # Types d'evenement que peut prendre un rendez-vous convenu (sous-ensemble d'Event::EVENT_TYPES).
+    EVENT_TYPES = %w[rdv visio reunion autre].freeze
     string_list = { type: "array", items: { type: "string" } }
 
     SCHEMA = {
       type: "object",
       additionalProperties: false,
-      required: %w[overview key_points decisions action_items open_questions speakers project_id],
+      required: %w[overview key_points decisions action_items appointments open_questions speakers project_id],
       properties: {
         overview: { type: "string", description: "Resume de la reunion en un a trois paragraphes." },
         key_points: string_list,
@@ -24,6 +26,25 @@ module Meetings
               description: { type: "string" },
               owner: nullable_string,
               due_date: nullable_string.merge(description: "Echeance au format YYYY-MM-DD si elle est determinable, sinon null.")
+            }
+          }
+        },
+        appointments: {
+          type: "array",
+          description: "Rendez-vous, reunions ou appels futurs convenus pendant la reunion, auxquels Sylvain participera.",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: %w[title date time duration_minutes event_type location with_whom details],
+            properties: {
+              title: { type: "string", description: "Intitule court pour l'agenda (ex. « Rendez-vous avec Marie Dupont »)." },
+              date: nullable_string.merge(description: "Date au format YYYY-MM-DD si elle est determinable, sinon null."),
+              time: nullable_string.merge(description: "Heure de debut au format HH:MM (24 h) si elle est dite, sinon null."),
+              duration_minutes: { type: %w[integer null], description: "Duree en minutes si elle est dite, sinon null." },
+              event_type: { type: "string", enum: EVENT_TYPES },
+              location: nullable_string,
+              with_whom: nullable_string,
+              details: nullable_string.merge(description: "Objet du rendez-vous, ce qu'il faut preparer ou apporter.")
             }
           }
         },
@@ -60,6 +81,13 @@ module Meetings
       - key_points : les informations à retenir. decisions : seulement ce qui a été explicitement décidé.
       - action_items : les choses à faire, avec qui s'en charge (owner) si c'est dit, et l'échéance en date
         ISO si elle est déterminable à partir de la date de la réunion (« mardi prochain »), sinon null.
+      - appointments : les rendez-vous, réunions, appels ou visios à venir convenus pendant la réunion et
+        auxquels Sylvain participera (« on se revoit jeudi à 14 h », « je vous appelle le 12 »). Pas les
+        simples intentions vagues (« on se recontacte ») ni les échéances sans rencontre, qui vont dans
+        action_items. date en ISO si elle est déterminable à partir de la date de la réunion, sinon null ;
+        time seulement si une heure est dite ; event_type : visio pour un appel vidéo ou téléphonique, reunion
+        pour une réunion à plusieurs, rdv pour un rendez-vous, autre sinon. Ne mets pas en double un
+        rendez-vous dans action_items.
       - open_questions : ce qui reste en suspens.
       - speakers : les intervenants sont identifiés par un code (speaker_1...). Donne le nom d'un intervenant
         uniquement s'il est établi par la conversation (on l'appelle par son nom, il se présente) ou sans
@@ -90,6 +118,7 @@ module Meetings
       raise Error, "Transcription vide : rien a resumer" if @meeting.transcript.blank?
 
       content, model = request(system: SYSTEM, schema: SCHEMA, prompt: user_prompt)
+      content = content.merge("appointments" => normalize_appointments(content["appointments"]))
       { content: content.except("speakers", "project_id"), model: model,
         speaker_names: speaker_names_from(content, @meeting.speakers), project_id: guessed_project_id(content) }
     end
@@ -135,6 +164,38 @@ module Meetings
 
       id = content["project_id"]
       id if id.is_a?(Integer) && candidate_projects.any? { |project| project.id == id }
+    end
+
+    # Garde : une date ou une heure mal formee devient null (Sylvain la saisira en ajoutant
+    # le rendez-vous a l'agenda) plutot que de partir telle quelle dans le formulaire.
+    def normalize_appointments(list)
+      Array(list).filter_map do |item|
+        next unless item.is_a?(Hash) && item["title"].to_s.strip.present?
+
+        {
+          "title" => item["title"].to_s.strip,
+          "date" => parse_date(item["date"])&.iso8601,
+          "time" => parse_time(item["time"]),
+          "duration_minutes" => parse_duration(item["duration_minutes"]),
+          "event_type" => EVENT_TYPES.include?(item["event_type"]) ? item["event_type"] : "rdv",
+          **%w[location with_whom details].index_with { |key| item[key].to_s.strip.presence }
+        }
+      end
+    end
+
+    def parse_time(value)
+      hours, minutes = value.to_s.strip.match(/\A([01]?\d|2[0-3]):([0-5]\d)\z/)&.captures
+      "#{hours.rjust(2, '0')}:#{minutes}" if hours
+    end
+
+    def parse_duration(value)
+      value if value.is_a?(Integer) && value.between?(5, 24 * 60)
+    end
+
+    def parse_date(value)
+      Date.iso8601(value) if value.to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+    rescue Date::Error
+      nil
     end
 
     # Jour de la semaine en toutes lettres : le modele en a besoin pour dater « mardi prochain ».

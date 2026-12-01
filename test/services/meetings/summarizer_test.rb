@@ -24,7 +24,7 @@ class Meetings::SummarizerTest < ActiveSupport::TestCase
   SUMMARY = {
     "project_id" => nil,
     "overview" => "Point sur le bail.", "key_points" => [], "decisions" => [],
-    "action_items" => [], "open_questions" => [],
+    "action_items" => [], "appointments" => [], "open_questions" => [],
     "speakers" => [{ "speaker" => "speaker_2", "name" => "Marie" }, { "speaker" => "speaker_9", "name" => "Fantome" },
                    { "speaker" => "speaker_1", "name" => nil }]
   }.freeze
@@ -53,6 +53,28 @@ class Meetings::SummarizerTest < ActiveSupport::TestCase
 
     client = FakeClient.new(SUMMARY.merge("project_id" => prudo.id + 1000))
     assert_nil Meetings::Summarizer.new(build(:meeting, :transcribed), client: client).call[:project_id]
+  end
+
+  test "les rendez-vous convenus sont normalises" do
+    appointments = [
+      { "title" => "Revoir Marie", "date" => "2026-09-29", "time" => "9:30", "duration_minutes" => 45, "event_type" => "rdv",
+        "location" => " Cabinet ", "with_whom" => "Marie", "details" => nil },
+      { "title" => "Appel avec le bailleur", "date" => "mardi prochain", "time" => "14h", "duration_minutes" => 0,
+        "event_type" => "fete", "location" => "", "with_whom" => nil, "details" => "Apporter le bail" },
+      { "title" => "  ", "date" => nil, "time" => nil, "duration_minutes" => nil, "event_type" => "rdv",
+        "location" => nil, "with_whom" => nil, "details" => nil }
+    ]
+    client = FakeClient.new(SUMMARY.merge("appointments" => appointments))
+    result = Meetings::Summarizer.new(build(:meeting, :transcribed), client: client).call[:content]["appointments"]
+
+    assert_equal 2, result.size
+    assert_equal({ "title" => "Revoir Marie", "date" => "2026-09-29", "time" => "09:30", "duration_minutes" => 45,
+                   "event_type" => "rdv", "location" => "Cabinet", "with_whom" => "Marie", "details" => nil }, result.first)
+    assert_nil result.last["date"]
+    assert_nil result.last["time"]
+    assert_nil result.last["duration_minutes"]
+    assert_equal "rdv", result.last["event_type"]
+    assert_equal "Apporter le bail", result.last["details"]
   end
 
   test "une synthese tronquee est une erreur" do

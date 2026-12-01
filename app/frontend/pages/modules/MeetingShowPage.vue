@@ -170,6 +170,57 @@
               </li>
             </ul>
           </div>
+          <div v-if="summary.appointments?.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-gray-900 mb-2">Rendez-vous convenus</h3>
+            <ul class="space-y-2">
+              <li v-for="(item, i) in summary.appointments" :key="i" class="text-sm">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="text-gray-700">
+                    {{ item.title }}
+                    <span class="text-xs text-gray-400">
+                      <template v-if="item.with_whom"> · {{ item.with_whom }}</template>
+                      <template v-if="item.date"> · le {{ formatDate(item.date) }}<template v-if="item.time"> a {{ item.time }}</template></template>
+                      <template v-else> · date a preciser</template>
+                      <template v-if="item.location"> · {{ item.location }}</template>
+                    </span>
+                    <p v-if="item.details" class="text-xs text-gray-500">{{ item.details }}</p>
+                  </div>
+                  <button
+                    class="flex-shrink-0 text-xs px-2 py-1 rounded-lg border hover:bg-gray-50 disabled:opacity-50"
+                    :disabled="addedEvents.has(i)"
+                    :title="addedEvents.has(i) ? 'Ajoute a l\'agenda' : 'Verifier puis ajouter a l\'agenda (et a Google Agenda)'"
+                    @click="openEventForm(item, i)"
+                  >
+                    {{ addedEvents.has(i) ? 'Ajoute' : '+ Agenda' }}
+                  </button>
+                </div>
+
+                <form v-if="eventForm?.index === i" class="mt-2 p-3 border rounded-lg bg-gray-50 grid grid-cols-2 gap-2" @submit.prevent="addEvent">
+                  <input v-model="eventForm.title" type="text" required placeholder="Intitule" class="col-span-2 border rounded-lg px-2 py-1.5 text-sm" />
+                  <label class="text-xs text-gray-500">Date
+                    <input v-model="eventForm.date" type="date" required class="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                  </label>
+                  <label class="text-xs text-gray-500">Heure (vide = journee)
+                    <input v-model="eventForm.time" type="time" class="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                  </label>
+                  <label class="text-xs text-gray-500">Duree (min)
+                    <input v-model.number="eventForm.duration" type="number" min="5" step="5" :disabled="!eventForm.time" class="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                  </label>
+                  <label class="text-xs text-gray-500">Type
+                    <select v-model="eventForm.event_type" class="w-full border rounded-lg px-2 py-1.5 text-sm">
+                      <option v-for="(label, value) in EVENT_TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
+                    </select>
+                  </label>
+                  <input v-model="eventForm.location" type="text" placeholder="Lieu" class="col-span-2 border rounded-lg px-2 py-1.5 text-sm" />
+                  <textarea v-model="eventForm.description" rows="2" class="col-span-2 border rounded-lg px-2 py-1.5 text-sm"></textarea>
+                  <div class="col-span-2 flex justify-end gap-2">
+                    <button type="button" class="text-xs px-3 py-1.5 rounded-lg border hover:bg-white" @click="eventForm = null">Annuler</button>
+                    <button type="submit" :disabled="savingEvent" class="text-xs px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">Ajouter a l'agenda</button>
+                  </div>
+                </form>
+              </li>
+            </ul>
+          </div>
           <p v-if="meeting.summary_model" class="text-xs text-gray-300 mt-4">Synthese : {{ meeting.summary_model }}</p>
         </div>
 
@@ -229,6 +280,10 @@ const infos = ref({})
 const names = ref({})
 const search = ref('')
 const addedTasks = ref(new Set())
+const addedEvents = ref(new Set())
+const eventForm = ref(null)
+const savingEvent = ref(false)
+const EVENT_TYPE_LABELS = { rdv: 'Rendez-vous', visio: 'Visio / appel', reunion: 'Reunion', autre: 'Autre' }
 let timer = null
 
 const summary = computed(() => (meeting.value?.summary && Object.keys(meeting.value.summary).length ? meeting.value.summary : null))
@@ -342,6 +397,55 @@ const addTask = async (item, index) => {
     addedTasks.value = new Set([...addedTasks.value, index])
   } catch (e) {
     actionError.value = errorOf(e)
+  }
+}
+
+// Le rendez-vous propose par la synthese passe par un petit formulaire : la date est
+// souvent a preciser (« on se revoit la semaine prochaine ») et rien ne part sans relecture.
+const openEventForm = (item, index) => {
+  const origin = `Convenu lors de la reunion « ${meeting.value.title} » du ${formatDateTime(meeting.value.held_at)}.`
+  eventForm.value = {
+    index,
+    title: item.title,
+    date: item.date || '',
+    time: item.time || '',
+    duration: item.duration_minutes || 60,
+    event_type: EVENT_TYPE_LABELS[item.event_type] ? item.event_type : 'rdv',
+    location: item.location || '',
+    description: [item.details, item.with_whom ? `Avec : ${item.with_whom}` : null, origin].filter(Boolean).join('\n'),
+  }
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+
+const addEvent = async () => {
+  const f = eventForm.value
+  if (!f?.title.trim() || !f.date) return
+  actionError.value = null
+  savingEvent.value = true
+  try {
+    const event = {
+      title: f.title.trim(),
+      description: f.description,
+      event_type: f.event_type,
+      location: f.location || null,
+      project_id: meeting.value.project_id || null,
+      all_day: !f.time,
+      start_time: `${f.date}T${f.time || '00:00'}`,
+    }
+    if (f.time && f.duration > 0) {
+      const [h, m] = f.time.split(':').map(Number)
+      const end = new Date(`${f.date}T00:00:00`)
+      end.setMinutes(h * 60 + m + f.duration)
+      event.end_time = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}`
+    }
+    await apiClient.post('/events', { event })
+    addedEvents.value = new Set([...addedEvents.value, f.index])
+    eventForm.value = null
+  } catch (e) {
+    actionError.value = errorOf(e)
+  } finally {
+    savingEvent.value = false
   }
 }
 

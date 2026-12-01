@@ -60,6 +60,11 @@ module Meetings
         extras.any? ? "#{item['description']} (#{extras.join(', ')})" : item["description"]
       end
       bullets(pdf, "Actions à mener", actions)
+      appointments = Array(summary["appointments"]).map do |item|
+        extras = [item["with_whom"].presence, appointment_when(item), item["location"].presence].compact
+        extras.any? ? "#{item['title']} (#{extras.join(', ')})" : item["title"]
+      end
+      bullets(pdf, "Rendez-vous convenus", appointments)
       bullets(pdf, "Questions ouvertes", summary["open_questions"])
       rule(pdf)
     end
@@ -95,6 +100,12 @@ module Meetings
         pdf.text clean(paragraph), size: 10, color: COLOR_TEXT
         pdf.move_down 6
       end
+    end
+
+    def appointment_when(item)
+      return if item["date"].blank?
+
+      ["le #{format_due(item['date'])}", item["time"].presence && "à #{item['time'].sub(':', ' h ')}"].compact.join(" ")
     end
 
     def bullets(pdf, title, items)

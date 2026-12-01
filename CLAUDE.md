@@ -807,7 +807,7 @@ possible apres `STUCK_AFTER`) ; `MeetingProcessJob` enchaine trois etapes repren
    `speaker_id`), sur le fichier importe ou partie par partie (`Meeting#audio_parts`). Une heure d'audio en ~25 s, un seul appel : Voxtral decoupe en interne et garde la meme numerotation des
    voix sur tout l'enregistrement (mesure du 23/09/2026). **L'audio est purge des que la transcription est en base**
    (choix de Sylvain), fichier comme morceaux : l'etape ne tourne que si `has_audio?`.
-2. `summarize` : `Meetings::Summarizer` (Claude, sortie structuree `SCHEMA`, modele `MEETING_SUMMARY_MODEL` sinon
+2. `summarize` : `Meetings::Summarizer` (Claude, sortie structuree `SCHEMA` : resume, points cles, decisions, actions, rendez-vous convenus, questions ouvertes, modele `MEETING_SUMMARY_MODEL` sinon
    `ALFRED_MODEL`, effort `MEETING_SUMMARY_EFFORT` = `medium`). Il devine aussi les noms des intervenants (`speakers`),
    filtres sur les codes reellement presents ; **un nom saisi par Sylvain n'est jamais ecrase**. Le prompt est accentue a
    dessein : sans accents, le modele ecrit sans accents.
@@ -817,6 +817,10 @@ possible apres `STUCK_AFTER`) ; `MeetingProcessJob` enchaine trois etapes repren
 Nommer les intervenants (`PATCH speaker_names`) puis `POST /api/meetings/:id/regenerate` refait synthese et PDF sans
 repayer la transcription ; sur une reunion en echec, `regenerate` reprend la ou le traitement s'est arrete. Supprimer une
 reunion garde son PDF dans les documents. Les actions de la synthese s'ajoutent a la to-do list en un clic (`Task`).
+Les **rendez-vous convenus** (`summary.appointments` : titre, date, heure, duree, type, lieu, interlocuteur, objet ; date
+et heure mal formees ramenees a null par `Summarizer#normalize_appointments`) s'ajoutent a l'agenda par « + Agenda », qui
+ouvre un petit formulaire pre-rempli a relire (date obligatoire, sans heure = journee entiere, projet de la reunion repris) ;
+l'`Event` cree part dans Google Agenda. Ils figurent aussi dans le PDF et dans l'entree du journal du projet.
 Throttle Rack::Attack : 10 traitements / 10 min. Tests : `meetings_test.rb`, `meeting_process_job_test.rb`,
 `test/services/meetings/` (transcripteur et client Claude factices).
 

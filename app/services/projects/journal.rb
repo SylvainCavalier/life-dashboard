@@ -163,6 +163,8 @@ module Projects
       parts << "Décisions :\n#{decisions.map { |d| "- #{d}" }.join("\n")}" if decisions.any?
       actions = Array(summary["action_items"]).filter_map { |item| item["description"].presence }
       parts << "À faire :\n#{actions.map { |a| "- #{a}" }.join("\n")}" if actions.any?
+      appointments = Array(summary["appointments"]).filter_map { |item| item["title"].presence }
+      parts << "Rendez-vous convenus :\n#{appointments.map { |a| "- #{a}" }.join("\n")}" if appointments.any?
       parts << "Compte rendu complet : page Réunions et document « Reunion - #{meeting.title} »."
       parts.join("\n\n")
     end

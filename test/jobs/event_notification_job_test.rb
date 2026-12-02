@@ -33,7 +33,7 @@ class EventNotificationJobTest < ActiveJob::TestCase
   end
 
   test "respecte reminder_minutes et 0 = aucune notification" do
-    create(:event, start_time: @start, end_time: nil, reminder_minutes: 15)
+    create(:event, start_time: @start, end_time: nil, reminder_minutes: 15, location: nil)
     create(:event, start_time: @start, end_time: nil, reminder_minutes: 0)
 
     notify(@start - 30.minutes)
@@ -47,7 +47,7 @@ class EventNotificationJobTest < ActiveJob::TestCase
   test "ignore les journees entieres, les echeances et ce qui a commence" do
     create(:event, all_day: true, start_time: @start.beginning_of_day + 1.day, end_time: nil, reminder_minutes: 1440)
     create(:event, event_type: "echeance", start_time: @start, end_time: nil)
-    create(:event, start_time: @start - 5.minutes, end_time: nil)
+    create(:event, start_time: @start - 15.minutes, end_time: nil)
 
     notify(@start - 10.minutes)
     assert_empty @sent
@@ -59,7 +59,8 @@ class EventNotificationJobTest < ActiveJob::TestCase
     assert_equal 1, @sent.size
 
     later = @start + 2.hours
-    event.update!(start_time: later)
+    # Le job a ecrit notified_at sur sa propre instance.
+    event.reload.update!(start_time: later)
     assert_nil event.notified_at
 
     event.update!(title: "Autre titre")

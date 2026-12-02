@@ -6,8 +6,10 @@ require "test_helper"
 class FriendAccessTest < ActionDispatch::IntegrationTest
   include VideoDownloadStorageHelper
 
+  # csrf_tokens : jeton de leur propre session, aucune donnee du proprietaire.
   FRIEND_CONTROLLERS = %w[
     api/video_downloads api/video_folders api/file_transfers api/video_transcripts api/document_comparisons
+    api/csrf_tokens
   ].freeze
 
   setup do

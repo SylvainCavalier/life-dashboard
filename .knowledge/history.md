@@ -5,6 +5,17 @@ Les nouvelles entrées sont ajoutées par la commande `/historyupdate` en fin de
 
 ---
 
+### 2026-12-02 — Prospection et recherche de prospects
+- [feat] Nouvelle page **Prospects** (`/prospects`, tuile sur le dashboard) : listes de prospection liées ou non à un projet, avec fonctions visées, entreprises et personnes rattachées (activité, fonction, email, téléphone, site, LinkedIn, notes) et statut de suivi (nouveau, à contacter, contacté, converti, écarté)
+- [api] Ajout d'une entreprise par recherche au registre (API publique Recherche d'entreprises, sans clé) par nom, SIREN ou SIRET : activité, effectif, adresse et dirigeants ; l'opposition à l'usage commercial des données Sirene est signalée
+- [feat] Bouton « Chercher des prospects » sur une entreprise : dirigeants du registre, recherche web Tavily sur les fonctions visées et extraction Mistral, en tâche de fond ; candidats à cocher et à corriger, rien n'est créé avant relecture ; un nom, un email, un téléphone ou un profil LinkedIn absent de la source citée est écarté
+- [feat] Emails vides, supposés (format déduit des adresses de l'entreprise, sinon prenom.nom) ou vérifiés (trouvés tels quels dans une source ou saisis à la main)
+- [feat] Ajout en un clic des prospects sélectionnés aux contacts, au CRM et aux contacts du projet de la liste ; un contact existant est repris sans doublon, un email supposé va dans les notes et non dans le champ email
+- [db] Tables `prospect_lists`, `prospects` et `prospect_searches`
+- [feat] Alfred (dashboard) : listes et prospects lisibles et modifiables sur proposition, fiches dans le corpus RAG, section « Prospects » du prompt, rappel rattachable à un prospect ; il ne lance pas la recherche, qui coûte des appels d'API
+- [chore] Choix d'architecture : API existantes plutôt qu'une chaîne SearXNG + Crawl4AI + Ollama, trop lourde pour le slug Heroku (480 Mo sur 500) et la mémoire du dyno ; aucune gem ajoutée
+- [chore] Tâches `prospects:lookup`, `prospects:search` et `prospects:convert`, skills locales d'Alfred mises à jour, tests (modèle, API, services) et documentation dans `CLAUDE.md`
+
 ### 2026-12-01 — Rendez-vous détectés dans les réunions
 - [feat] Réunions : la synthèse détecte les rendez-vous convenus pendant la réunion (rendez-vous, appel, visio, réunion à venir) avec date, heure, durée, type, lieu, interlocuteur et objet ; date ou heure mal formée laissée vide plutôt que devinée
 - [feat] Page d'une réunion : rubrique « Rendez-vous convenus » avec un bouton « + Agenda » qui ouvre un formulaire pré-rempli à relire (date obligatoire, sans heure = journée entière, projet de la réunion repris, origine rappelée dans la description) ; l'événement part aussi dans Google Agenda

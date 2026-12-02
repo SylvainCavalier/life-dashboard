@@ -79,6 +79,10 @@ module Alfred
                         "dit si un projet avance : voir la section « Projets ». source = manual (saisie) ou entrée " \
                         "automatique : agenda (rendez-vous passé), meeting (réunion enregistrée), code (session de " \
                         "code envoyée depuis Claude Code).",
+      "Contact" => "Page Contacts. relationship_type = ce que la personne est pour Sylvain : " \
+                   "#{Contact::RELATIONSHIP_TYPES.join('/')} ; connaissance par défaut si tu ne le donnes pas. Quand Sylvain le " \
+                   "dit (« partenaire », « client », « prestataire »...), renseigne-le toujours à la création, même si la personne " \
+                   "est aussi liée à un projet : le role d'un ProjectContact ne le remplace pas.",
       "ProjectContact" => "Page du projet, « Contacts du projet » (mini-CRM) : lie un Contact à un Project (role = son rôle " \
                           "pour le projet). Le suivi (priorité, dernier contact, prochain rendez-vous, notes) reste sur le " \
                           "CrmProfile du contact, partagé avec la page CRM. Un contact ne se lie qu'une fois par projet.",

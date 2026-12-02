@@ -702,6 +702,9 @@ repayer l'OCR), `query_records` (lecture structuree, `DataAccess::READABLE`), `d
 `DataAccess::MODEL_NOTES` dit ce que les colonnes ne disent pas (section de l'interface d'un modele, ou ranger une fiche quand
 plusieurs modeles semblent convenir, ex. CV : seminaire = `CvFormation`, pas `CvExperience`) : rendu dans le prompt et renvoye par
 `describe_models`. Un libelle d'interface qu'Alfred ne relie pas a un modele = une note a ajouter la.
+**Proposition annoncee sans outil** : le modele ecrit parfois « je propose... » sans appeler `propose_*`, donc sans carte.
+`Agent#missing_proposal?` (motif `PROPOSAL_CLAIM`, aucune `AlfredAction` creee par ce message) le relance une seule fois par
+tour, et la nouvelle reponse remplace la premiere. Tests : `agent_test.rb`.
 **Sources** (`Alfred::Citations`) : Alfred marque dans sa reponse `[[Type#id]]` ce qui la fonde ; seuls les marqueurs
 designant un enregistrement que ses outils lui ont renvoye pendant le tour (`Tools::Context#seen`) deviennent des sources,
 puis les marqueurs sont retires du texte (et masques cote front pendant la diffusion). Ne pas revenir a « tout ce que la

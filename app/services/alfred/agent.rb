@@ -14,6 +14,16 @@ module Alfred
     # Alfred relit la base, qui a pu changer entre-temps.
     HISTORY_MESSAGES = ENV.fetch("ALFRED_HISTORY_MESSAGES", "16").to_i
 
+    # Le modele annonce parfois une proposition sans avoir appele l'outil : aucune carte
+    # n'apparait dans le chat. Reperage volontairement large, un faux positif ne coute qu'un appel.
+    PROPOSAL_CLAIM = /(?<!que )\bje (?:vous )?(?:re)?propose\b|\bj['’]ai (?:bien |donc |de nouveau )?(?:re)?proposé|\bj['’]ai (?:relancé|renouvelé|refait|préparé|soumis) (?:la|une|ma) proposition/i
+    MISSING_PROPOSAL_NOTE = <<~TEXT.strip.freeze
+      [Systeme] Controle automatique : ta reponse semble annoncer une proposition, mais aucune n'a ete enregistree pendant ce tour, donc Sylvain ne voit aucune nouvelle carte.
+      Si tu voulais proposer une ecriture ou un envoi, appelle maintenant l'outil propose_* voulu, puis reponds. S'il te manque une information, demande-la.
+      Si c'etait une simple suggestion, ou le rappel d'une proposition deja faite, n'appelle rien et redonne ta reponse.
+      Ta nouvelle reponse remplace la precedente : ne mentionne pas ce controle.
+    TEXT
+
     def initialize(message, client: nil)
       @message = message
       @conversation = message.conversation
@@ -44,9 +54,15 @@ module Alfred
           @text << "\n\n(Reponse interrompue : limite de longueur atteinte.)"
           break
         else
-          break
+          break unless missing_proposal?
+
+          # Une seule relance par tour ; le texte fautif est remplace par la nouvelle reponse.
+          @draft = @text
+          @text = +""
+          messages << { role: :user, content: MISSING_PROPOSAL_NOTE }
         end
       end
+      @text = @draft if @draft && @text.blank?
 
       content, sources = Citations.extract(@text, seen: @context.seen)
       @message.update!(
@@ -57,6 +73,10 @@ module Alfred
     end
 
     private
+
+    def missing_proposal?
+      @draft.nil? && @text.match?(PROPOSAL_CLAIM) && !@conversation.actions.exists?(alfred_message_id: @message.id)
+    end
 
     def stream_turn(messages)
       stream = @client.messages.stream(
